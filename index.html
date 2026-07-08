@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="de" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pizza Milano Lieferservice | Übersee</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- jsPDF for Invoice Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            black: '#0a0a0a',
+                            dark: '#1a1a1a',
+                            accent: '#b91c1c', 
+                            accentHover: '#991b1b',
+                            gold: '#d97706',
+                            light: '#fdfdfd'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    animation: {
+                        'fade-in-up': 'fadeInUp 0.8s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Styles & Utilities */
+        body { font-family: 'Inter', sans-serif; background-color: #fdfdfd; color: #111; }
+        h1, h2, h3, .font-serif { font-family: 'Playfair Display', serif; }
+        
+        .hero-bg {
+            background-image: linear-gradient(to bottom, rgba(10, 10, 10, 0.6), rgba(10, 10, 10, 0.85)), url('https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=2000&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        /* Modern Category Tabs */
+        .category-btn { transition: all 0.3s ease; }
+        .category-btn.active { background-color: #1a1a1a; color: white; border-color: #1a1a1a; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .category-btn:not(.active):hover { background-color: #f3f4f6; }
+        
+        /* Scrollbar hiding */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Cart Sidebar & Mobile Menu Transitions */
+        #cart-sidebar { transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .cart-open { transform: translateX(0); }
+        .cart-closed { transform: translateX(100%); }
+
+        #mobile-menu { transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out; max-height: 0; opacity: 0; overflow: hidden; }
+        #mobile-menu.open { max-height: 300px; opacity: 1; }
+
+        /* Checkout Modal */
+        #checkout-modal { transition: opacity 0.3s ease; }
+        .modal-open { opacity: 1; pointer-events: auto; }
+        .modal-closed { opacity: 0; pointer-events: none; }
+
+        /* Staggered animation delays */
+        .delay-100 { animation-delay: 100ms; }
+        .delay-200 { animation-delay: 200ms; }
+        .delay-300 { animation-delay: 300ms; }
+    </style>
+</head>
+<body class="antialiased selection:bg-brand-accent selection:text-white">
+
+    <!-- Navbar -->
+    <nav id="navbar" class="fixed w-full z-40 transition-all duration-300 bg-brand-black/80 backdrop-blur-lg text-white py-4 border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+            <!-- Logo -->
+            <a href="#" class="text-2xl font-serif font-bold tracking-wider flex items-center gap-2 group">
+                <i class="fa-solid fa-pizza-slice text-brand-accent group-hover:rotate-12 transition-transform duration-300"></i> MILANO
+            </a>
+            
+            <!-- Desktop Links -->
+            <div class="hidden md:flex space-x-8 font-medium text-sm tracking-wide items-center">
+                <a href="#speisekarte" class="text-gray-200 hover:text-white hover:underline underline-offset-4 decoration-brand-accent decoration-2 transition-all">Speisekarte</a>
+                <a href="#about" class="text-gray-200 hover:text-white hover:underline underline-offset-4 decoration-brand-accent decoration-2 transition-all">Über uns</a>
+                <a href="#kontakt" class="text-gray-200 hover:text-white hover:underline underline-offset-4 decoration-brand-accent decoration-2 transition-all">Kontakt</a>
+                
+                <button onclick="toggleCart()" class="relative flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/10 px-5 py-2.5 rounded-full transition-all duration-300 hover:shadow-lg hover:shadow-white/5">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                    <span class="font-semibold">Warenkorb</span>
+                    <span id="cart-badge" class="absolute -top-1.5 -right-1.5 bg-brand-accent text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-md border-2 border-brand-black">0</span>
+                </button>
+            </div>
+
+            <!-- Mobile Buttons -->
+            <div class="md:hidden flex items-center gap-4">
+                <button onclick="toggleCart()" class="relative text-white p-2">
+                    <i class="fa-solid fa-basket-shopping text-xl"></i>
+                    <span id="cart-badge-mobile" class="absolute top-0 right-0 bg-brand-accent text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">0</span>
+                </button>
+                <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="text-white p-2 focus:outline-none">
+                    <i class="fa-solid fa-bars text-2xl"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile Dropdown Menu -->
+        <div id="mobile-menu" class="md:hidden bg-brand-black/95 backdrop-blur-lg border-t border-white/10 px-4">
+            <div class="flex flex-col space-y-4 py-6 text-center">
+                <a href="#speisekarte" onclick="toggleMobileMenu()" class="text-lg font-medium text-gray-200 hover:text-brand-accent">Speisekarte</a>
+                <a href="#about" onclick="toggleMobileMenu()" class="text-lg font-medium text-gray-200 hover:text-brand-accent">Über uns</a>
+                <a href="#kontakt" onclick="toggleMobileMenu()" class="text-lg font-medium text-gray-200 hover:text-brand-accent">Kontakt</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="hero-bg min-h-screen flex flex-col justify-center items-center text-center px-4 relative pt-20">
+        <!-- Overlay Badge -->
+        <div class="opacity-0 animate-fade-in-up absolute top-32 inline-flex items-center gap-2 px-5 py-2 rounded-full bg-black/30 backdrop-blur-md border border-white/10 text-white/90 text-sm font-medium mb-8">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+            </span>
+            Jetzt bestellen, wir liefern frei Haus!
+        </div>
+        
+        <!-- Main Title -->
+        <h1 class="opacity-0 animate-fade-in-up delay-100 text-6xl md:text-8xl font-serif font-bold text-white mb-6 drop-shadow-2xl max-w-5xl leading-tight">
+            Pizza Milano <br><span class="text-brand-accent italic font-medium">Lieferservice</span>
+        </h1>
+        
+        <!-- Subtitle -->
+        <p class="opacity-0 animate-fade-in-up delay-200 text-lg md:text-2xl text-gray-300 max-w-2xl mb-12 font-light drop-shadow-lg">
+            Pizza, Pasta & Kulinarisches. Frische Zutaten, authentischer Geschmack. Direkt zu Ihnen nach Hause in Übersee.
+        </p>
+        
+        <!-- CTA Buttons -->
+        <div class="opacity-0 animate-fade-in-up delay-300 flex flex-col sm:flex-row gap-5 w-full sm:w-auto px-4">
+            <a href="#speisekarte" class="bg-brand-accent hover:bg-brand-accentHover text-white px-8 py-4 rounded-full font-semibold transition-all duration-300 shadow-[0_0_20px_rgba(185,28,28,0.4)] hover:shadow-[0_0_30px_rgba(185,28,28,0.6)] hover:-translate-y-1 flex items-center justify-center gap-3 text-lg">
+                <i class="fa-solid fa-utensils"></i> Speisekarte ansehen
+            </a>
+            <button onclick="document.getElementById('about').scrollIntoView()" class="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white px-8 py-4 rounded-full font-semibold transition-all duration-300 hover:-translate-y-1 flex items-center justify-center gap-3 text-lg">
+                <i class="fa-regular fa-clock"></i> Öffnungszeiten
+            </button>
+        </div>
+        
+        <!-- Scroll Indicator -->
+        <div class="absolute bottom-10 animate-bounce text-white/50">
+            <i class="fa-solid fa-chevron-down text-2xl"></i>
+        </div>
+    </header>
+
+    <!-- Menu Section -->
+    <section id="speisekarte" class="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 bg-brand-light">
+        <div class="text-center mb-16">
+            <h2 class="text-4xl md:text-5xl font-serif font-bold text-brand-black mb-4">Unsere Speisekarte</h2>
+            <div class="w-24 h-1.5 bg-brand-accent mx-auto rounded-full mb-6"></div>
+            <p class="text-gray-500 max-w-2xl mx-auto text-lg">Wählen Sie aus unseren frisch zubereiteten Gerichten. Qualität, die man schmeckt.</p>
+        </div>
+
+        <!-- Category Filters -->
+        <div class="flex overflow-x-auto no-scrollbar gap-3 mb-12 pb-4 border-b border-gray-200" id="category-filters">
+            <!-- Populated by JS -->
+        </div>
+
+        <!-- Menu Grid -->
+        <div id="menu-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            <!-- Populated by JS -->
+        </div>
+    </section>
+
+    <!-- Info / About Section -->
+    <section id="about" class="py-28 bg-brand-black text-white relative overflow-hidden">
+        <!-- Decorative Background Element -->
+        <div class="absolute -right-32 -top-32 opacity-5 pointer-events-none">
+            <i class="fa-solid fa-pizza-slice text-[400px]"></i>
+        </div>
+        
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid lg:grid-cols-2 gap-16 items-center">
+            <!-- Text Content -->
+            <div class="space-y-8">
+                <div>
+                    <h2 class="text-4xl md:text-5xl font-serif font-bold mb-4">Liebe Kunden,</h2>
+                    <div class="w-20 h-1.5 bg-brand-accent rounded-full"></div>
+                </div>
+                
+                <div class="space-y-6 text-gray-300 text-lg font-light leading-relaxed">
+                    <p>
+                        Wir beenden die Zusammenarbeit mit Lieferando aufgrund zu hoher Gebühren. Um diese Kosten nicht auf unsere Preise umlegen zu müssen, haben wir uns zu diesem Schritt entschlossen.
+                    </p>
+                    <p>
+                        <strong class="text-white font-medium">Bestellen Sie weiterhin bequem hier auf unserer Website oder per WhatsApp.</strong> Zahlung bar bei Lieferung, oder bei Abholung im Geschäft.
+                    </p>
+                </div>
+
+                <!-- Delivery Zones Box -->
+                <div class="bg-white/5 backdrop-blur-md p-8 rounded-3xl border border-white/10 shadow-2xl">
+                    <h3 class="font-bold text-brand-accent text-2xl mb-6 flex items-center gap-3">
+                        <i class="fa-solid fa-truck-fast"></i> Lieferzonen & Kosten
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8 text-gray-300">
+                        <div class="flex justify-between border-b border-white/10 pb-2">
+                            <span class="font-medium text-white">1-5 km</span> <span>15,00 €</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white/10 pb-2">
+                            <span class="font-medium text-white">5-8 km</span> <span>25,00 €</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white/10 pb-2">
+                            <span class="font-medium text-white">8-10 km</span> <span>30,00 €</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white/10 pb-2">
+                            <span class="font-medium text-white">10-12 km</span> <span>35,00 €</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white/10 pb-2">
+                            <span class="font-medium text-white">12-15 km</span> <span>40,00 €</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white/10 pb-2">
+                            <span class="font-medium text-white">15-18 km</span> <span>55,00 €</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Images -->
+            <div class="grid grid-cols-2 gap-4 lg:gap-6">
+                <img src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?q=80&w=800&auto=format&fit=crop" class="rounded-3xl shadow-2xl object-cover h-64 w-full transform transition hover:scale-[1.02] duration-500" alt="Pizza Margherita">
+                <img src="https://images.unsplash.com/photo-1628840042765-356cda07504e?q=80&w=800&auto=format&fit=crop" class="rounded-3xl shadow-2xl object-cover h-64 w-full mt-12 transform transition hover:scale-[1.02] duration-500" alt="Pizza Baking in Oven">
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer / Contact -->
+    <footer id="kontakt" class="bg-brand-dark pt-24 pb-12 text-gray-400 border-t border-brand-black">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-3 gap-16 mb-16">
+            <!-- Brand Column -->
+            <div>
+                <a href="#" class="text-4xl font-serif font-bold text-white mb-6 flex items-center gap-3">
+                    <i class="fa-solid fa-pizza-slice text-brand-accent"></i> MILANO
+                </a>
+                <p class="mb-8 leading-relaxed">Pizza, Pasta & Kulinarisches. Ihr Premium Lieferservice in Übersee und Umgebung. Authentisch, frisch, heiß.</p>
+                <div class="flex gap-4">
+                    <a href="https://wa.me/4917632762806" class="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-[#25D366] hover:border-[#25D366] transition-all shadow-lg hover:-translate-y-1"><i class="fa-brands fa-whatsapp text-2xl"></i></a>
+                    <a href="tel:+4986425977070" class="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white hover:bg-brand-accent hover:border-brand-accent transition-all shadow-lg hover:-translate-y-1"><i class="fa-solid fa-phone text-xl"></i></a>
+                </div>
+            </div>
+            
+            <!-- Contact Column -->
+            <div>
+                <h4 class="text-white font-bold mb-8 uppercase tracking-widest text-sm">Kontakt & Adresse</h4>
+                <ul class="space-y-6">
+                    <li class="flex items-start gap-4">
+                        <div class="w-10 h-10 rounded-full bg-brand-accent/20 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-location-dot text-brand-accent"></i>
+                        </div>
+                        <span class="mt-2 text-gray-300">Feldwieser Str. 43<br>83236 Übersee</span>
+                    </li>
+                    <li class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-full bg-brand-accent/20 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-phone text-brand-accent"></i>
+                        </div>
+                        <span class="text-gray-300">+49 86425977070<br>+49 176 32762806</span>
+                    </li>
+                    <li class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-full bg-brand-accent/20 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-globe text-brand-accent"></i>
+                        </div>
+                        <span class="text-gray-300">www.pizzamilano-uebersee.de</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Hours Column -->
+            <div>
+                <h4 class="text-white font-bold mb-8 uppercase tracking-widest text-sm">Öffnungszeiten</h4>
+                <ul class="space-y-3 bg-white/5 p-8 rounded-3xl border border-white/10">
+                    <li class="flex justify-between items-center">
+                        <span class="text-gray-400">Dienstag - Sonntag</span> 
+                        <span class="text-white font-medium">11:00 - 22:30</span>
+                    </li>
+                    <li class="flex justify-between items-center border-t border-white/10 pt-3 mt-3">
+                        <span class="text-gray-400">Winter (Di - So)</span> 
+                        <span class="text-white font-medium">11:00 - 22:00</span>
+                    </li>
+                    <li class="flex justify-between items-center border-t border-brand-accent/30 pt-3 mt-3">
+                        <span class="text-brand-accent font-medium">Montag</span> 
+                        <span class="text-brand-accent font-bold">Ruhetag</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Bottom Bar -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-white/10 pt-8 mt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-500">
+            <p>&copy; 2026 Pizza Milano Übersee. Alle Rechte vorbehalten.</p>
+            <div class="flex gap-6">
+                <a href="#" class="hover:text-white transition-colors">Impressum</a>
+                <a href="#" class="hover:text-white transition-colors">Datenschutz</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Cart Sidebar -->
+    <div id="cart-sidebar" class="fixed inset-y-0 right-0 w-full md:w-[400px] bg-white shadow-2xl z-50 cart-closed flex flex-col border-l border-gray-100">
+        <!-- Header -->
+        <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+            <h2 class="text-xl font-bold text-brand-black flex items-center gap-3">
+                <i class="fa-solid fa-basket-shopping text-brand-accent"></i> Dein Warenkorb
+            </h2>
+            <button onclick="toggleCart()" class="text-gray-400 hover:text-brand-accent hover:rotate-90 transition-all duration-300 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Order Type Toggle -->
+        <div class="p-5 border-b border-gray-100 bg-white">
+            <div class="flex p-1.5 bg-gray-100 rounded-xl">
+                <button onclick="setOrderType('delivery')" id="btn-delivery" class="flex-1 py-2.5 text-sm font-semibold rounded-lg shadow-sm bg-white text-brand-black transition-all">
+                    <i class="fa-solid fa-truck-fast mr-2"></i> Lieferung
+                </button>
+                <button onclick="setOrderType('pickup')" id="btn-pickup" class="flex-1 py-2.5 text-sm font-semibold rounded-lg text-gray-500 hover:text-brand-black transition-all">
+                    <i class="fa-solid fa-person-walking mr-2"></i> Abholung (-10%)
+                </button>
+            </div>
+        </div>
+
+        <!-- Cart Items -->
+        <div id="cart-items" class="flex-1 overflow-y-auto p-5 space-y-4 bg-gray-50/50">
+            <!-- Items injected by JS -->
+            <div class="text-center text-gray-400 py-16 flex flex-col items-center justify-center h-full" id="empty-cart-msg">
+                <div class="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                    <i class="fa-solid fa-basket-shopping text-4xl text-gray-300"></i>
+                </div>
+                <p class="font-medium text-gray-500">Dein Warenkorb ist noch leer.</p>
+                <button onclick="toggleCart()" class="mt-4 text-brand-accent text-sm font-medium hover:underline">Jetzt Menü ansehen</button>
+            </div>
+        </div>
+
+        <!-- Cart Footer -->
+        <div class="border-t border-gray-100 bg-white p-6 shadow-[0_-10px_30px_rgba(0,0,0,0.03)]">
+            <!-- Offer Banners -->
+            <div id="offer-banner-pickup" class="hidden bg-green-50 text-green-700 text-sm px-4 py-3 rounded-xl mb-4 flex items-center gap-3 border border-green-200">
+                <i class="fa-solid fa-tags"></i> <span class="font-medium">10% Abholer-Rabatt aktiviert!</span>
+            </div>
+            <div id="offer-banner-drink" class="hidden bg-brand-accent/10 text-brand-accent text-sm px-4 py-3 rounded-xl mb-4 flex items-center gap-3 border border-brand-accent/20">
+                <i class="fa-solid fa-gift"></i> <span class="font-medium">Gratis 1L Softdrink gesichert!</span>
+            </div>
+
+            <!-- Totals -->
+            <div class="space-y-3 text-sm text-gray-600 mb-6">
+                <div class="flex justify-between items-center">
+                    <span>Zwischensumme</span>
+                    <span id="cart-subtotal" class="font-medium text-brand-black">0,00 €</span>
+                </div>
+                <div class="flex justify-between items-center text-green-600 hidden" id="discount-row">
+                    <span>Rabatt (10% Abholung)</span>
+                    <span id="cart-discount" class="font-medium">-0,00 €</span>
+                </div>
+                <div class="flex justify-between items-center text-xl font-bold text-brand-black border-t border-gray-100 pt-4 mt-4">
+                    <span>Gesamt</span>
+                    <span id="cart-total">0,00 €</span>
+                </div>
+            </div>
+            
+            <button onclick="openCheckout()" id="checkout-btn" disabled class="w-full bg-brand-accent hover:bg-brand-accentHover disabled:bg-gray-300 disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed text-white py-4 rounded-xl font-bold text-lg transition-all flex justify-center items-center gap-2 shadow-lg shadow-brand-accent/30 hover:shadow-brand-accent/50">
+                Zur Kasse <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Backdrop for Sidebar -->
+    <div id="sidebar-backdrop" onclick="toggleCart()" class="fixed inset-0 bg-brand-black/40 z-40 hidden backdrop-blur-sm transition-opacity opacity-0"></div>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="fixed inset-0 z-[60] flex items-center justify-center modal-closed px-4">
+        <div class="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onclick="closeCheckout()"></div>
+        <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-lg relative z-10 overflow-hidden flex flex-col max-h-[90vh]">
+            
+            <div class="px-8 py-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <h3 class="font-serif font-bold text-2xl text-brand-black">Bestellung abschließen</h3>
+                <button onclick="closeCheckout()" class="text-gray-400 hover:text-brand-accent transition-colors w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            
+            <div class="p-8 overflow-y-auto no-scrollbar">
+                <form id="checkout-form" class="space-y-5">
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">Vor- & Nachname *</label>
+                        <input type="text" id="cust-name" required class="w-full px-5 py-3.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent outline-none transition-all bg-gray-50 hover:bg-white text-brand-black placeholder-gray-400" placeholder="Max Mustermann">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">Telefonnummer *</label>
+                        <input type="tel" id="cust-phone" required class="w-full px-5 py-3.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent outline-none transition-all bg-gray-50 hover:bg-white text-brand-black placeholder-gray-400" placeholder="0176 12345678">
+                    </div>
+                    
+                    <div id="address-container">
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">Lieferadresse *</label>
+                        <input type="text" id="cust-address" class="w-full px-5 py-3.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent outline-none transition-all bg-gray-50 hover:bg-white text-brand-black placeholder-gray-400" placeholder="Straße, Hausnummer, PLZ Ort">
+                        <p class="text-xs text-brand-accent font-medium mt-2 flex items-center gap-1"><i class="fa-solid fa-circle-info"></i> Bitte Lieferzonen beachten (15€ - 55€)</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Gewünschte Zeit</label>
+                            <select id="cust-time" class="w-full px-5 py-3.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent outline-none transition-all bg-gray-50 text-brand-black appearance-none cursor-pointer">
+                                <option value="ASAP">So schnell wie möglich</option>
+                                <option value="12:00">12:00 Uhr</option>
+                                <option value="13:00">13:00 Uhr</option>
+                                <option value="18:00">18:00 Uhr</option>
+                                <option value="19:00">19:00 Uhr</option>
+                                <option value="20:00">20:00 Uhr</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1.5">Zahlungsart</label>
+                            <select class="w-full px-5 py-3.5 rounded-xl border border-gray-200 bg-gray-100 text-gray-500 outline-none cursor-not-allowed appearance-none" disabled>
+                                <option>Barzahlung / Vor Ort</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Free Drink Box -->
+                    <div id="free-drink-selection" class="hidden p-5 bg-brand-accent/5 rounded-2xl border border-brand-accent/20 mt-4 shadow-inner">
+                        <label class="block text-sm font-bold text-brand-accent mb-2.5 flex items-center gap-2"><i class="fa-solid fa-gift"></i> Ihr Gratis Softdrink (1L):</label>
+                        <select id="cust-freedrink" class="w-full px-4 py-3 rounded-xl border border-brand-accent/30 focus:ring-2 focus:ring-brand-accent/50 outline-none bg-white text-brand-black cursor-pointer">
+                            <option value="Cola">Coca Cola</option>
+                            <option value="Fanta">Fanta</option>
+                            <option value="Sprite">Sprite</option>
+                            <option value="Mezzo Mix">Mezzo Mix</option>
+                        </select>
+                    </div>
+
+                    <div class="pt-6 border-t border-gray-100 mt-6">
+                        <button type="submit" class="w-full bg-[#25D366] hover:bg-[#20bd5a] text-white py-4 rounded-xl font-bold text-lg transition-all flex justify-center items-center gap-3 shadow-lg shadow-[#25D366]/30 hover:shadow-[#25D366]/50 hover:-translate-y-0.5">
+                            <i class="fa-brands fa-whatsapp text-2xl"></i> Kostenpflichtig bestellen
+                        </button>
+                        <p class="text-center text-xs text-gray-400 mt-4 leading-relaxed">Mit Klick auf Bestellen werden Sie zu WhatsApp weitergeleitet und Ihre Rechnung wird als PDF generiert.</p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic (Unverändert) -->
+    <script>
+        // Data Extraction from PDF
+        const WHATSAPP_NUMBER = "4917632762806"; 
+
+        const menuData = [
+            // --- PIZZA ---
+            { id: "p1", category: "Pizza", name: "Margherita", price: 7.50, desc: "Tomatensauce, Käse", img: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?q=80&w=800&auto=format&fit=crop" },
+            { id: "p2", category: "Pizza", name: "Salami", price: 8.40, desc: "Salami", img: "https://images.unsplash.com/photo-1628840042765-356cda07504e?q=80&w=800&auto=format&fit=crop" },
+            { id: "p3", category: "Pizza", name: "Prosciutto", price: 8.40, desc: "Schinken", img: "https://images.unsplash.com/photo-1555072956-7758afb20e8f?q=80&w=800&auto=format&fit=crop" },
+            { id: "p4", category: "Pizza", name: "Funghi", price: 8.40, desc: "Frische Champignons", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=800&auto=format&fit=crop" },
+            { id: "p5", category: "Pizza", name: "Peperonata", price: 9.40, desc: "Schinken, Peperoni", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=800&auto=format&fit=crop" },
+            { id: "p6", category: "Pizza", name: "Regina", price: 9.40, desc: "Schinken, frische Champignons", img: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?q=80&w=800&auto=format&fit=crop" },
+            { id: "p7", category: "Pizza", name: "Capricosa", price: 9.40, desc: "Schinken, Salami, Oliven, Zwiebeln, Peperoni", img: "https://images.unsplash.com/photo-1590947132387-155cc02f3212?q=80&w=800&auto=format&fit=crop" },
+            { id: "p8", category: "Pizza", name: "Gorgonzola", price: 9.40, desc: "Gorgonzolakäse", img: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?q=80&w=800&auto=format&fit=crop" },
+            { id: "p9", category: "Pizza", name: "Diabolo", price: 10.40, desc: "Salami, scharfe Peperoni, Zwiebeln, Paprika, Oliven", img: "https://images.unsplash.com/photo-1628840042765-356cda07504e?q=80&w=800&auto=format&fit=crop" },
+            { id: "p10", category: "Pizza", name: "Quattro Stationi", price: 10.00, desc: "Schinken, Salami, Peperoni, Champignons", img: "https://images.unsplash.com/photo-1573821663912-569905455b1c?q=80&w=800&auto=format&fit=crop" },
+            { id: "p11", category: "Pizza", name: "Quattro Formaggi", price: 10.00, desc: "Vier verschiedene Käsesorten", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=800&auto=format&fit=crop" },
+            { id: "p12", category: "Pizza", name: "Mista", price: 10.00, desc: "Schinken, Salami, Paprika, Zwiebeln, Champignons, Artischocken", img: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?q=80&w=800&auto=format&fit=crop" },
+            { id: "p13", category: "Pizza", name: "O Mamma Mia", price: 10.00, desc: "Champignons, Peperoni, Salami", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=800&auto=format&fit=crop" },
+            { id: "p14", category: "Pizza", name: "Vegetaria", price: 10.00, desc: "Brokkoli, Zwiebeln, Blumenkohl, Champignons", img: "https://images.unsplash.com/photo-1590947132387-155cc02f3212?q=80&w=800&auto=format&fit=crop" },
+            { id: "p15", category: "Pizza", name: "Palermo", price: 9.40, desc: "Blattspinat, Schafskäse, Mozzarella", img: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?q=80&w=800&auto=format&fit=crop" },
+            { id: "p16", category: "Pizza", name: "Hawaii", price: 9.40, desc: "Schinken und Ananas", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=800&auto=format&fit=crop" },
+            { id: "p17", category: "Pizza", name: "Tonno", price: 9.40, desc: "Thunfisch und Zwiebeln", img: "https://images.unsplash.com/photo-1576458088443-04a19bb13da6?q=80&w=800&auto=format&fit=crop" },
+            { id: "p18", category: "Pizza", name: "Cipola", price: 9.00, desc: "Ei und Zwiebeln", img: "https://images.unsplash.com/photo-1628840042765-356cda07504e?q=80&w=800&auto=format&fit=crop" },
+            { id: "p19", category: "Pizza", name: "Chef Spezial", price: 10.50, desc: "Schinken, Putensalami, Knoblauch, Oliven, Peperoni, Zwiebeln", img: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?q=80&w=800&auto=format&fit=crop" },
+            { id: "p20", category: "Pizza", name: "Marinara", price: 11.40, desc: "Meeresfrüchte und Knoblauch", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=800&auto=format&fit=crop" },
+            { id: "p21", category: "Pizza", name: "Calzone", price: 10.00, desc: "Gefüllt mit Schinken, Champignons, Peperoni", img: "https://images.unsplash.com/photo-1517686469429-8bdb88b9f907?q=80&w=800&auto=format&fit=crop" },
+            
+            // --- BURGER & SNACKS ---
+            { id: "b1", category: "Burger & Snacks", name: "Hamburger", price: 4.50, desc: "Klassischer Rindfleischburger", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=800&auto=format&fit=crop" },
+            { id: "b2", category: "Burger & Snacks", name: "Cheese Burger", price: 5.50, desc: "Mit Käse überbacken", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=800&auto=format&fit=crop" },
+            { id: "b3", category: "Burger & Snacks", name: "Double Cheese Burger", price: 8.50, desc: "Doppelt Fleisch, doppelt Käse", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?q=80&w=800&auto=format&fit=crop" },
+            { id: "b4", category: "Burger & Snacks", name: "Triple Cheese Burger", price: 10.00, desc: "Dreifach Fleisch & Käse", img: "https://images.unsplash.com/photo-1603064752734-4c48eff53d05?q=80&w=800&auto=format&fit=crop" },
+            { id: "b5", category: "Burger & Snacks", name: "Chicken Royale", price: 8.00, desc: "Knuspriges Hähnchen", img: "https://images.unsplash.com/photo-1604382355076-af4b0eb60143?q=80&w=800&auto=format&fit=crop" },
+            { id: "b6", category: "Burger & Snacks", name: "Chicken Wrap", price: 7.50, desc: "Gefüllt mit knusprigem Hähnchen & Salat", img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?q=80&w=800&auto=format&fit=crop" },
+            { id: "b7", category: "Burger & Snacks", name: "Pommes frites", price: 4.50, desc: "Goldgelb & knusprig", img: "https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?q=80&w=800&auto=format&fit=crop" },
+            { id: "b8", category: "Burger & Snacks", name: "Kartoffel Wedges", price: 5.50, desc: "Würzige Kartoffelspalten", img: "https://images.unsplash.com/photo-1614777986387-015c2a89b696?q=80&w=800&auto=format&fit=crop" },
+            { id: "b9", category: "Burger & Snacks", name: "Mozzarella Sticks (6 Stk.)", price: 6.50, desc: "Paniert & frittiert", img: "https://images.unsplash.com/photo-1531749668029-2db88e4276c7?q=80&w=800&auto=format&fit=crop" },
+            { id: "b10", category: "Burger & Snacks", name: "Chicken Nuggets (6 Stk.)", price: 7.50, desc: "Mit Pommes oder Salat", img: "https://images.unsplash.com/photo-1562967914-608f82629710?q=80&w=800&auto=format&fit=crop" },
+            { id: "b11", category: "Burger & Snacks", name: "Chicken Wings (6 Stk.)", price: 7.90, desc: "Mit Pommes oder Salat", img: "https://images.unsplash.com/photo-1569691899455-88464f6d3318?q=80&w=800&auto=format&fit=crop" },
+
+            // --- SALATE ---
+            { id: "s1", category: "Salate", name: "Kleiner Gurkensalat", price: 5.00, desc: "Mit Hausdressing", img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=800&auto=format&fit=crop" },
+            { id: "s2", category: "Salate", name: "Gemischter Salat (Groß)", price: 7.00, desc: "Frische Blattsalate, Tomaten, Gurken", img: "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?q=80&w=800&auto=format&fit=crop" },
+            { id: "s3", category: "Salate", name: "Salat Spezial", price: 9.00, desc: "Mais, Putenschinken, Käse, Oliven", img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=800&auto=format&fit=crop" },
+            { id: "s4", category: "Salate", name: "Bauernsalat", price: 9.50, desc: "Schafskäse, Oliven, Peperoni", img: "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?q=80&w=800&auto=format&fit=crop" },
+            { id: "s5", category: "Salate", name: "Salat Milano Spezial", price: 10.50, desc: "Mais, Oliven, Hähnchenbrustfiletstreifen", img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=800&auto=format&fit=crop" },
+            { id: "s6", category: "Salate", name: "Salat Tonno", price: 10.00, desc: "Thunfisch und Zwiebeln", img: "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?q=80&w=800&auto=format&fit=crop" },
+            { id: "s7", category: "Salate", name: "Tomaten-Mozzarella Salat", price: 9.00, desc: "Mit frischem Basilikum", img: "https://images.unsplash.com/photo-1592417817098-8fd3d9eb14a5?q=80&w=800&auto=format&fit=crop" },
+            { id: "s8", category: "Salate", name: "Gyros Salat", price: 10.50, desc: "Mit Dönerfleisch", img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=800&auto=format&fit=crop" },
+
+            // --- TÜRKISCH ---
+            { id: "t1", category: "Türkisch", name: "Döner im Brot", price: 7.00, desc: "Mit Salat und Soße", img: "https://images.unsplash.com/photo-1511690655022-000c144d1d15?q=80&w=800&auto=format&fit=crop" },
+            { id: "t2", category: "Türkisch", name: "Dönerteller (klein)", price: 9.00, desc: "Mit Pommes oder Reis, Salat", img: "https://images.unsplash.com/photo-1603360946369-dc9bb6258143?q=80&w=800&auto=format&fit=crop" },
+            { id: "t3", category: "Türkisch", name: "Dönerteller (groß)", price: 11.00, desc: "Mit Pommes oder Reis, Salat", img: "https://images.unsplash.com/photo-1603360946369-dc9bb6258143?q=80&w=800&auto=format&fit=crop" },
+            { id: "t4", category: "Türkisch", name: "Falafel Dürüm", price: 7.50, desc: "Vegetarisch, im Fladenbrot", img: "https://images.unsplash.com/photo-1593504049359-74330189a345?q=80&w=800&auto=format&fit=crop" },
+            { id: "t5", category: "Türkisch", name: "Lahmacun", price: 7.50, desc: "Mit Dönerfleisch, Salat & Soße", img: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?q=80&w=800&auto=format&fit=crop" },
+            { id: "t6", category: "Türkisch", name: "Pide mit Dönerfleisch", price: 8.50, desc: "Schiffchen aus Hefeteig", img: "https://images.unsplash.com/photo-1544025162-8111142154ea?q=80&w=800&auto=format&fit=crop" },
+            { id: "t7", category: "Türkisch", name: "Dürüm / Yufka", price: 7.50, desc: "Im Brot mit Salat, Tomaten, Soße & Zwiebeln", img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?q=80&w=800&auto=format&fit=crop" },
+
+            // --- ANTIPASTI ---
+            { id: "a1", category: "Antipasti", name: "Antipasto Italiano", price: 10.40, desc: "Salami, Schinken, Käse, Oliven", img: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?q=80&w=800&auto=format&fit=crop" },
+            { id: "a2", category: "Antipasti", name: "Piadina", price: 8.00, desc: "Gefüllter Wrap mit Parmaschinken, Mozzarella, Rucola", img: "https://images.unsplash.com/photo-1619881589316-56c7f9e6b587?q=80&w=800&auto=format&fit=crop" },
+            { id: "a3", category: "Antipasti", name: "Bruschetta", price: 8.00, desc: "Weißbrot gegrillt mit Tomatenwürfeln, Knoblauch, Basilikum", img: "https://images.unsplash.com/photo-1572695157366-5e585ab2b69f?q=80&w=800&auto=format&fit=crop" },
+            { id: "a4", category: "Antipasti", name: "Caprese", price: 10.40, desc: "Tomaten, Mozzarella, Basilikum", img: "https://images.unsplash.com/photo-1592417817098-8fd3d9eb14a5?q=80&w=800&auto=format&fit=crop" },
+
+            // --- DESSERTS ---
+            { id: "d1", category: "Desserts", name: "Tiramisu", price: 6.00, desc: "Hausgemacht", img: "https://images.unsplash.com/photo-1571115177098-24ec42ed204d?q=80&w=800&auto=format&fit=crop" },
+            { id: "d2", category: "Desserts", name: "Schokopalatschinken", price: 6.40, desc: "2 Stück", img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=800&auto=format&fit=crop" },
+            { id: "d3", category: "Desserts", name: "Baklava", price: 4.40, desc: "3 Stück süßes Gebäck", img: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?q=80&w=800&auto=format&fit=crop" },
+            { id: "d4", category: "Desserts", name: "Panna Cotta", price: 6.00, desc: "Italienischer Dessertklassiker", img: "https://images.unsplash.com/photo-1563805042-7684c8a9e9cb?q=80&w=800&auto=format&fit=crop" },
+            { id: "d5", category: "Desserts", name: "Ben & Jerry's (465ml)", price: 11.50, desc: "Verschiedene Sorten", img: "https://images.unsplash.com/photo-1563805042-7684c8a9e9cb?q=80&w=800&auto=format&fit=crop" },
+
+            // --- GETRÄNKE ---
+            { id: "g1", category: "Getränke", name: "Coca Cola (1L)", price: 4.50, desc: "Inkl. Pfand", img: "https://images.unsplash.com/photo-1554866585-cd94860890b7?q=80&w=800&auto=format&fit=crop" },
+            { id: "g2", category: "Getränke", name: "Fanta (1L)", price: 4.50, desc: "Inkl. Pfand", img: "https://images.unsplash.com/photo-1624517452488-04869289c4ca?q=80&w=800&auto=format&fit=crop" },
+            { id: "g3", category: "Getränke", name: "Sprite (1L)", price: 4.50, desc: "Inkl. Pfand", img: "https://images.unsplash.com/photo-1625772299848-391b6a87d7b3?q=80&w=800&auto=format&fit=crop" },
+            { id: "g4", category: "Getränke", name: "Red Bull (Dose)", price: 3.50, desc: "Energy Drink", img: "https://images.unsplash.com/photo-1596803244618-8dbee441d70b?q=80&w=800&auto=format&fit=crop" },
+            { id: "g5", category: "Getränke", name: "Traunsteiner Helles", price: 3.50, desc: "Bier", img: "https://images.unsplash.com/photo-1535958636474-b021ee887b13?q=80&w=800&auto=format&fit=crop" },
+            { id: "g6", category: "Getränke", name: "Weißwein / Rotwein (Flasche)", price: 10.50, desc: "Hauswein", img: "https://images.unsplash.com/photo-1510812431401-41d3927429d5?q=80&w=800&auto=format&fit=crop" },
+
+            // --- ANGEBOTE & MENÜS ---
+            { id: "m1", category: "Angebote", name: "Family Essen", price: 28.50, desc: "1 Fam. Pizza (3 Zutaten), 1 gr. Salat, 1 Fl. Wein oder Cola", img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=800&auto=format&fit=crop" },
+            { id: "m2", category: "Angebote", name: "Pizza Menü", price: 28.50, desc: "2 Pizzen (30cm), 1 gr. Salat, 1 Fl. Wein oder Cola", img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=800&auto=format&fit=crop" },
+            { id: "m3", category: "Angebote", name: "Essen für 4", price: 33.00, desc: "1 Party Pizza (3 Zut.), 1 gr. Salat, 1 Cola oder Wein", img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=800&auto=format&fit=crop" },
+            { id: "m4", category: "Angebote", name: "Döner-Menü", price: 10.50, desc: "Döner im Brot, Pommes, 1 Getränk 0,33l", img: "https://images.unsplash.com/photo-1603360946369-dc9bb6258143?q=80&w=800&auto=format&fit=crop" },
+            { id: "m5", category: "Angebote", name: "Cheeseburger-Menü", price: 10.00, desc: "1 Cheeseburger, Pommes, 1 Getränk 0,33l", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?q=80&w=800&auto=format&fit=crop" },
+            { id: "m6", category: "Angebote", name: "Chicken Wings-Menü", price: 10.50, desc: "6 Wings, Pommes, 1 Getränk 0,33l", img: "https://images.unsplash.com/photo-1524114664604-fa122dc4f944?q=80&w=800&auto=format&fit=crop" }
+        ];
+
+        // State
+        let currentCategory = "Pizza";
+        let cart = [];
+        let orderType = "delivery"; // 'delivery' | 'pickup'
+
+        // DOM Elements
+        const grid = document.getElementById('menu-grid');
+        const filters = document.getElementById('category-filters');
+        const cartSidebar = document.getElementById('cart-sidebar');
+        const cartBackdrop = document.getElementById('sidebar-backdrop');
+        const cartItemsContainer = document.getElementById('cart-items');
+        const cartBadge = document.getElementById('cart-badge');
+        const cartBadgeMobile = document.getElementById('cart-badge-mobile');
+        const emptyMsg = document.getElementById('empty-cart-msg');
+        
+        // Mobile Menu Toggle logic
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('open');
+        }
+
+        // Initialization
+        function init() {
+            // Extract unique categories
+            const categories = [...new Set(menuData.map(item => item.category))];
+            
+            // Build filter buttons
+            categories.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.className = `category-btn whitespace-nowrap px-6 py-2.5 rounded-full border border-gray-200 font-medium text-sm transition-all text-gray-600 ${cat === currentCategory ? 'active' : ''}`;
+                btn.innerText = cat;
+                btn.onclick = () => {
+                    document.querySelectorAll('.category-btn').forEach(b => {
+                        b.classList.remove('active');
+                        b.classList.add('text-gray-600');
+                    });
+                    btn.classList.add('active');
+                    btn.classList.remove('text-gray-600');
+                    currentCategory = cat;
+                    renderMenu();
+                };
+                filters.appendChild(btn);
+            });
+
+            renderMenu();
+        }
+
+        // Render Menu Grid (Modernized Design)
+        function renderMenu() {
+            grid.innerHTML = "";
+            const filteredData = menuData.filter(item => item.category === currentCategory);
+            
+            filteredData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-[1.25rem] overflow-hidden shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-300 border border-gray-100 flex flex-col group";
+                card.innerHTML = `
+                    <div class="h-56 overflow-hidden relative">
+                        <img src="${item.img}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out">
+                        <!-- Redesigned Price Tag -->
+                        <div class="absolute top-4 right-4 bg-white/95 backdrop-blur-sm px-4 py-1.5 rounded-full font-bold text-brand-black shadow-lg text-sm tracking-wide">
+                            ${item.price.toFixed(2).replace('.', ',')} €
+                        </div>
+                    </div>
+                    <div class="p-6 flex flex-col flex-1">
+                        <h3 class="font-bold text-xl text-brand-black mb-2 font-serif">${item.name}</h3>
+                        <p class="text-sm text-gray-500 flex-1 mb-6 leading-relaxed line-clamp-2">${item.desc}</p>
+                        <!-- Redesigned Add Button -->
+                        <button onclick="addToCart('${item.id}', this)" class="w-full bg-gray-50 hover:bg-brand-black hover:text-white text-brand-black border border-gray-200 hover:border-brand-black font-semibold py-3 rounded-xl transition-all duration-300 flex justify-center items-center gap-2 text-sm shadow-sm hover:shadow-md">
+                            <i class="fa-solid fa-plus"></i> Hinzufügen
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Cart Logic (Unchanged except minor visual feedback update)
+        function addToCart(id, btnElement) {
+            const item = menuData.find(i => i.id === id);
+            const existing = cart.find(i => i.id === id);
+            
+            if (existing) {
+                existing.qty++;
+            } else {
+                cart.push({ ...item, qty: 1 });
+            }
+            updateCart();
+            
+            // Visual feedback on the exact button clicked
+            const originalText = btnElement.innerHTML;
+            btnElement.innerHTML = `<i class="fa-solid fa-check"></i> Hinzugefügt`;
+            btnElement.classList.add('bg-green-500', 'text-white', 'border-green-500');
+            btnElement.classList.remove('bg-gray-50', 'text-brand-black', 'hover:bg-brand-black', 'hover:text-white');
+            
+            setTimeout(() => {
+                btnElement.innerHTML = originalText;
+                btnElement.classList.remove('bg-green-500', 'text-white', 'border-green-500');
+                btnElement.classList.add('bg-gray-50', 'text-brand-black', 'hover:bg-brand-black', 'hover:text-white');
+            }, 1000);
+        }
+
+        function updateCart() {
+            cartItemsContainer.innerHTML = "";
+            let subtotal = 0;
+            let count = 0;
+
+            if (cart.length === 0) {
+                cartItemsContainer.appendChild(emptyMsg);
+                emptyMsg.style.display = 'flex';
+                document.getElementById('checkout-btn').disabled = true;
+            } else {
+                emptyMsg.style.display = 'none';
+                document.getElementById('checkout-btn').disabled = false;
+
+                cart.forEach((item, index) => {
+                    subtotal += item.price * item.qty;
+                    count += item.qty;
+
+                    const div = document.createElement('div');
+                    div.className = "bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex justify-between items-center";
+                    div.innerHTML = `
+                        <div class="flex-1">
+                            <h4 class="font-semibold text-sm text-brand-black leading-tight">${item.name}</h4>
+                            <div class="text-brand-accent font-medium text-sm mt-1.5">${(item.price * item.qty).toFixed(2).replace('.', ',')} €</div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-gray-50 rounded-lg p-1.5 border border-gray-200">
+                            <button onclick="changeQty('${item.id}', -1)" class="w-7 h-7 flex items-center justify-center text-gray-500 hover:text-brand-accent transition-colors bg-white rounded-md shadow-sm"><i class="fa-solid fa-minus text-xs"></i></button>
+                            <span class="text-sm font-bold w-4 text-center">${item.qty}</span>
+                            <button onclick="changeQty('${item.id}', 1)" class="w-7 h-7 flex items-center justify-center text-gray-500 hover:text-brand-accent transition-colors bg-white rounded-md shadow-sm"><i class="fa-solid fa-plus text-xs"></i></button>
+                        </div>
+                    `;
+                    cartItemsContainer.appendChild(div);
+                });
+            }
+
+            cartBadge.innerText = count;
+            cartBadgeMobile.innerText = count;
+            if(count > 0) {
+                cartBadge.classList.add('animate-bounce');
+                cartBadgeMobile.classList.add('animate-bounce');
+            }
+            setTimeout(() => {
+                cartBadge.classList.remove('animate-bounce');
+                cartBadgeMobile.classList.remove('animate-bounce');
+            }, 500);
+
+            calculateTotals(subtotal);
+        }
+
+        function changeQty(id, delta) {
+            const item = cart.find(i => i.id === id);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) {
+                cart = cart.filter(i => i.id !== id);
+            }
+            updateCart();
+        }
+
+        function setOrderType(type) {
+            orderType = type;
+            const btnDel = document.getElementById('btn-delivery');
+            const btnPick = document.getElementById('btn-pickup');
+            const addressCont = document.getElementById('address-container');
+            const addressInput = document.getElementById('cust-address');
+            
+            if (type === 'delivery') {
+                btnDel.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg shadow-sm bg-white text-brand-black transition-all";
+                btnPick.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg text-gray-500 hover:text-brand-black hover:bg-gray-50 transition-all";
+                addressCont.style.display = 'block';
+                addressInput.setAttribute('required', 'required');
+            } else {
+                btnPick.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg shadow-sm bg-white text-brand-black transition-all";
+                btnDel.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg text-gray-500 hover:text-brand-black hover:bg-gray-50 transition-all";
+                addressCont.style.display = 'none';
+                addressInput.removeAttribute('required');
+            }
+            updateCart();
+        }
+
+        function calculateTotals(subtotal) {
+            document.getElementById('cart-subtotal').innerText = subtotal.toFixed(2).replace('.', ',') + " €";
+            
+            let discount = 0;
+            const discountRow = document.getElementById('discount-row');
+            const pickupBanner = document.getElementById('offer-banner-pickup');
+            const drinkBanner = document.getElementById('offer-banner-drink');
+            const drinkSelection = document.getElementById('free-drink-selection');
+
+            // Pickup Discount
+            if (orderType === 'pickup' && subtotal > 0) {
+                discount = subtotal * 0.10; // 10%
+                discountRow.classList.remove('hidden');
+                pickupBanner.classList.remove('hidden');
+                document.getElementById('cart-discount').innerText = "-" + discount.toFixed(2).replace('.', ',') + " €";
+            } else {
+                discountRow.classList.add('hidden');
+                pickupBanner.classList.add('hidden');
+            }
+
+            // Free Drink Logic (>= 50€)
+            if (subtotal >= 50) {
+                drinkBanner.classList.remove('hidden');
+                drinkSelection.classList.remove('hidden');
+            } else {
+                drinkBanner.classList.add('hidden');
+                drinkSelection.classList.add('hidden');
+            }
+
+            const total = subtotal - discount;
+            document.getElementById('cart-total').innerText = total.toFixed(2).replace('.', ',') + " €";
+            
+            // Save total for checkout
+            window.cartTotalValue = total;
+            window.cartDiscountValue = discount;
+            window.cartSubtotalValue = subtotal;
+        }
+
+        function toggleCart() {
+            const isClosed = cartSidebar.classList.contains('cart-closed');
+            if (isClosed) {
+                cartSidebar.classList.remove('cart-closed');
+                cartSidebar.classList.add('cart-open');
+                cartBackdrop.classList.remove('hidden');
+                // Small delay to allow display block to apply before animating opacity
+                setTimeout(() => cartBackdrop.classList.replace('opacity-0', 'opacity-100'), 10);
+            } else {
+                cartSidebar.classList.remove('cart-open');
+                cartSidebar.classList.add('cart-closed');
+                cartBackdrop.classList.replace('opacity-100', 'opacity-0');
+                setTimeout(() => cartBackdrop.classList.add('hidden'), 300);
+            }
+        }
+
+        // Checkout & WhatsApp Integration (Unchanged logic)
+        function openCheckout() {
+            if(cart.length === 0) return;
+            toggleCart(); // Close sidebar
+            const modal = document.getElementById('checkout-modal');
+            modal.classList.remove('modal-closed');
+            modal.classList.add('modal-open');
+        }
+
+        function closeCheckout() {
+            const modal = document.getElementById('checkout-modal');
+            modal.classList.remove('modal-open');
+            modal.classList.add('modal-closed');
+        }
+
+        document.getElementById('checkout-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('cust-name').value;
+            const phone = document.getElementById('cust-phone').value;
+            const address = document.getElementById('cust-address').value;
+            const time = document.getElementById('cust-time').value;
+            
+            let freeDrink = "";
+            if (window.cartSubtotalValue >= 50) {
+                freeDrink = document.getElementById('cust-freedrink').value;
+            }
+
+            // 1. Generate Invoice (This downloads automatically)
+            generatePDF(name, phone, address, time, freeDrink);
+
+            // 2. Build WhatsApp Message (With full text details since files can't be attached)
+            let msg = `*🍕 Neue Bestellung - Pizza Milano*\n\n`;
+            msg += `*Name:* ${name}\n`;
+            msg += `*Tel:* ${phone}\n`;
+            msg += `*Art:* ${orderType === 'delivery' ? 'Lieferung' : 'Abholung (-10%)'}\n`;
+            if (orderType === 'delivery') msg += `*Adresse:* ${address}\n`;
+            msg += `*Zeit:* ${time}\n\n`;
+            
+            msg += `*Bestellung:*\n`;
+            cart.forEach(item => {
+                msg += `${item.qty}x ${item.name} (${(item.price * item.qty).toFixed(2)} €)\n`;
+            });
+
+            msg += `\n*Summe:* ${window.cartSubtotalValue.toFixed(2)} €\n`;
+            if (window.cartDiscountValue > 0) {
+                msg += `*Rabatt (Abholung):* -${window.cartDiscountValue.toFixed(2)} €\n`;
+            }
+            if (freeDrink !== "") {
+                msg += `*🎁 Gratis (ab 50€):* 1x 1L ${freeDrink}\n`;
+            }
+            msg += `*Gesamtbetrag:* *${window.cartTotalValue.toFixed(2)} €*\n`;
+            
+            if (orderType === 'delivery') {
+                msg += `\n_(Zzgl. Lieferkosten laut Zone, zahlbar vor Ort)_`;
+            }
+
+            // Encode & Redirect
+            const encodedMsg = encodeURIComponent(msg);
+            const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMsg}`;
+            
+            window.open(waUrl, '_blank');
+            closeCheckout();
+            
+            // Clear Cart
+            cart = [];
+            updateCart();
+        });
+
+        // PDF Generation (Unchanged logic)
+        function generatePDF(name, phone, address, time, freeDrink) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Styling & Header
+            doc.setFont("helvetica");
+            doc.setFontSize(22);
+            doc.setTextColor(185, 28, 28); // Brand Accent
+            doc.text("Pizza Milano", 105, 20, null, null, "center");
+            
+            doc.setFontSize(10);
+            doc.setTextColor(100, 100, 100);
+            doc.text("Feldwieser Str. 43, 83236 Übersee | Tel: 086425977070", 105, 28, null, null, "center");
+            
+            // Line
+            doc.setDrawColor(200, 200, 200);
+            doc.line(20, 35, 190, 35);
+            
+            // Customer Info
+            doc.setFontSize(12);
+            doc.setTextColor(20, 20, 20);
+            doc.setFont("helvetica", "bold");
+            doc.text("Rechnung / Bestellübersicht", 20, 45);
+            
+            doc.setFont("helvetica", "normal");
+            doc.text(`Kunde: ${name}`, 20, 55);
+            doc.text(`Telefon: ${phone}`, 20, 62);
+            doc.text(`Art: ${orderType === 'delivery' ? 'Lieferung' : 'Abholung'}`, 20, 69);
+            if (orderType === 'delivery') {
+                doc.text(`Adresse: ${address}`, 20, 76);
+            }
+            doc.text(`Zeit: ${time}`, 150, 55);
+            doc.text(`Datum: ${new Date().toLocaleDateString('de-DE')}`, 150, 62);
+
+            // Table Header
+            let y = orderType === 'delivery' ? 90 : 85;
+            doc.setFillColor(240, 240, 240);
+            doc.rect(20, y-6, 170, 8, "F");
+            doc.setFont("helvetica", "bold");
+            doc.text("Menge", 22, y);
+            doc.text("Artikel", 40, y);
+            doc.text("Einzel", 140, y);
+            doc.text("Gesamt", 170, y);
+            
+            // Table Content
+            doc.setFont("helvetica", "normal");
+            y += 10;
+            cart.forEach(item => {
+                doc.text(`${item.qty}x`, 22, y);
+                doc.text(item.name, 40, y);
+                doc.text(`${item.price.toFixed(2)} EUR`, 140, y);
+                doc.text(`${(item.price * item.qty).toFixed(2)} EUR`, 170, y);
+                y += 8;
+            });
+
+            // Line
+            doc.line(20, y+2, 190, y+2);
+            y += 10;
+
+            // Totals
+            doc.text("Zwischensumme:", 130, y);
+            doc.text(`${window.cartSubtotalValue.toFixed(2)} EUR`, 170, y);
+            y += 8;
+
+            if (window.cartDiscountValue > 0) {
+                doc.setTextColor(0, 128, 0);
+                doc.text("Rabatt (Abholung 10%):", 130, y);
+                doc.text(`-${window.cartDiscountValue.toFixed(2)} EUR`, 170, y);
+                y += 8;
+            }
+
+            if (freeDrink !== "") {
+                doc.setTextColor(185, 28, 28);
+                doc.text("Gratis (ab 50€):", 130, y);
+                doc.text(`1L ${freeDrink}`, 170, y);
+                y += 8;
+            }
+
+            doc.setFont("helvetica", "bold");
+            doc.setTextColor(20, 20, 20);
+            doc.text("Gesamtbetrag:", 130, y);
+            doc.text(`${window.cartTotalValue.toFixed(2)} EUR`, 170, y);
+
+            if (orderType === 'delivery') {
+                y += 10;
+                doc.setFont("helvetica", "italic");
+                doc.setFontSize(9);
+                doc.text("*Zzgl. Lieferkosten je nach Zone (15€ - 55€), zahlbar beim Fahrer.", 20, y);
+            }
+
+            // Footer
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            doc.text("Vielen Dank für Ihre Bestellung! Guten Appetit.", 105, 280, null, null, "center");
+
+            // Save PDF
+            doc.save(`Rechnung_Milano_${name.replace(/\s+/g, '_')}.pdf`);
+        }
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
